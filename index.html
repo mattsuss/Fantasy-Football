@@ -80,7 +80,9 @@ section.view[hidden] { display:none; }
    heading -- a control is always next to the thing it governs, never above the page. */
 .card-top { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:3px; }
 .card-top h2 { margin:0; }
-.segs { display:flex; gap:4px; }
+/* Twelve teams or seventeen weeks of buttons: the bar wraps rather than pushing the heading
+   off the line, and wrapped rows stay against the right edge the unwrapped bar sits on. */
+.segs { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; }
 .segs button { padding:5px 11px; font-size:12.5px; }
 .card .note { color:var(--text-secondary); font-size:12.5px; margin:0 0 16px; }
 .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(560px,1fr)); gap:20px; }
@@ -224,6 +226,57 @@ table.bx td.pt { text-align:right; font-variant-numeric:tabular-nums; width:56px
 table.bx tr.mt td { color:var(--muted); font-style:italic; }
 .bx-h3 { font-size:10px; text-transform:uppercase; letter-spacing:0.04em;
   color:var(--muted); margin:9px 0 3px; }
+/* Starters by week: the same lineups turned ninety degrees. A row is one starting slot and
+   a column is one week, so a slot reads across the whole season instead of down a single
+   lineup. Seventeen weeks is wider than any screen, so the slot column and the season
+   totals are both pinned while the weeks scroll between them. */
+.sbw { border-collapse:separate; border-spacing:0; font-size:11.5px; table-layout:fixed;
+  width:auto; }
+.sbw th, .sbw td { white-space:nowrap; border-bottom:1px solid var(--grid); padding:3px 6px; }
+.sbw th { position:sticky; top:0; z-index:2; background:var(--surface-1); cursor:default;
+  text-align:center; font-size:11px; text-transform:none; letter-spacing:0; }
+.sbw th.wk { width:104px; }
+/* A playoff week is a different kind of week -- a team can be absent from it, and the
+   column next to it may be blank for that reason -- so the header says which it is. */
+.sbw th.wk.po { color:var(--s1); }
+.sbw th.wk .tag { font-size:9px; letter-spacing:0.04em; }
+.sbw td.sl, .sbw th.sl-h { position:sticky; left:0; z-index:3;
+  background:var(--surface-1); width:58px; text-align:center; }
+.sbw th.sl-h { z-index:4; text-align:left; }
+/* The slot label is tinted by the position the slot nominally holds; each cell under it is
+   tinted by whoever actually filled it, which is how a flex spot swapping a running back
+   for a receiver reads as a change rather than as more text. */
+.sbw td.sl span { display:block; border-radius:3px; padding:2px 0; font-size:10px;
+  letter-spacing:0.03em; color:var(--text-secondary);
+  background:color-mix(in srgb, var(--pc) 15%, transparent); }
+.sbw td.c { text-align:left; }
+.sbw td.c.has { background:color-mix(in srgb, var(--pc) 12%, transparent);
+  box-shadow:inset 2px 0 0 var(--pc); }
+.sbw td.c .pl { display:block; overflow:hidden; text-overflow:ellipsis; }
+.sbw td.c .pt { display:block; color:var(--text-secondary);
+  font-variant-numeric:tabular-nums; }
+.sbw td.c.mt { color:var(--muted); font-style:italic; }
+/* Hovering a player outlines every cell he appears in, in any row. The grid is arranged by
+   slot, so a running back who spent half the season in the flex is turnover that reading one
+   row at a time structurally cannot show; the outline is neutral rather than a hue because
+   it means "the same man again", which is not a category of its own. */
+.sbw td.c.trace { outline:2px solid var(--text-primary); outline-offset:-2px; }
+/* Both hold a rate, so both are narrow: two figures and a sign, not a four-figure total. */
+.sbw td.rt, .sbw th.rt-h { position:sticky; right:74px; z-index:3; width:62px;
+  background:var(--surface-1); text-align:right; font-variant-numeric:tabular-nums;
+  border-left:1px solid var(--border); }
+.sbw td.va, .sbw th.va-h { position:sticky; right:0; z-index:3; width:74px;
+  background:var(--surface-1); text-align:right; font-variant-numeric:tabular-nums;
+  border-left:1px solid var(--grid); color:var(--text-secondary); }
+.sbw th.rt-h, .sbw th.va-h { z-index:4; }
+/* A week's total sits where that week's points sit, hard against the left of its own column
+   -- right-aligned it drifts toward the next week's column and reads as belonging to it. */
+.sbw tr.tot td { border-top:1px solid var(--border); border-bottom:none; font-weight:620;
+  text-align:left; font-variant-numeric:tabular-nums; }
+.sbw tr.tot td.rt, .sbw tr.tot td.va { text-align:right; }
+.sbw tr.tot td.sl span { background:none; font-weight:620; }
+/* The row hover the other tables use earns more here than anywhere: it is what lets a slot
+   be tracked across seventeen columns, so it stays and the cell tints paint over it. */
 /* Draft board: a row per round, a column per team, every pick tinted by position.
    Position is categorical and only six wide, so it is the one thing on the page that
    does get its own hues; --pc is set per cell from the shared palette. */
@@ -753,6 +806,17 @@ function boxIdle(sides, slots, flags) {
   blk.appendChild(two);
   return blk;
 }
+/* The three archive caveats a lineup can carry. They are said in the same words wherever a
+   lineup is drawn -- one week at a time below, or a whole season across in the grid after
+   it -- because they are facts about the snapshot, not about either view of it. */
+const FOOT_LISTED = "† The listed lineup does not add up to the score the platform "
+  + "published. The score is the official one; the shortfall is in ESPN's own stored player "
+  + "stats, and it is the only team-week in the archive where the two disagree.";
+const FOOT_SHORT = "‡ ESPN's stored roster for this team-week is missing spots the team "
+  + "must have filled — its own snapshot, not a gap in the reading. The points still add up "
+  + "to the published score, so whoever is missing scored nothing.";
+const FOOT_NOLINEUP = "No lineup was kept for this team-week, so only the total can be "
+  + "shown.";
 /* One week of one season, every matchup in it. */
 function boxWeekCard(y, wk) {
   const w = D.box_scores.find(x => x.season === y && x.week === wk);
@@ -786,19 +850,268 @@ function boxWeekCard(y, wk) {
   ].filter(Boolean).join(". ") + ".";
   const foot = [
     flags.has("moved") ? "† " + REC_MOVED : null,
-    flags.has("listed")
-      ? "† The listed lineup does not add up to the score the platform published. The "
-        + "score is the official one; the shortfall is in ESPN's own stored player stats, "
-        + "and it is the only team-week in the archive where the two disagree." : null,
-    flags.has("short")
-      ? "‡ ESPN's stored roster for this team-week is missing spots the team must have "
-        + "filled — its own snapshot, not a gap in the reading. The points still add up "
-        + "to the published score, so whoever is missing scored nothing." : null,
-    flags.has("nolineup")
-      ? "No lineup was kept for this team-week, so only the total can be shown." : null,
+    flags.has("listed") ? FOOT_LISTED : null,
+    flags.has("short") ? FOOT_SHORT : null,
+    flags.has("nolineup") ? FOOT_NOLINEUP : null,
   ].filter(Boolean);
   const c = card(`${y} · week ${wk}${po ? " · playoffs" : ""}`, note, grid);
   foot.forEach(f => c.appendChild(el("div", "hint", f)));
+  return c;
+}
+
+/* ---------- starters by week ---------- */
+/* Whose season is open. Held by manager rather than by roster id, because a roster id means
+   nothing outside its own season while a manager runs a team in most of them -- so following
+   one person from year to year is one change of the season picker, not two controls. */
+let boxTeam = null;
+/* Every team in a season, in seed order, keyed by the manager who is named first on it. */
+function seasonTeams(y) {
+  const sn = D.seasons.find(s => s.season === y);
+  return (sn ? sn.standings : []).slice()
+    .sort((a, b) => (a.seed || 99) - (b.seed || 99))
+    .map(r => ({tid: r.roster_id, ids: r.manager_ids || []}));
+}
+/* Fifteen managers and twelve teams, so the remembered one may not have a team this season.
+   A manager who co-owned that year is found on the team they shared rather than dropped. */
+function seasonTeamOf(y) {
+  const ts = seasonTeams(y);
+  return ts.find(t => t.ids[0] === boxTeam) || ts.find(t => t.ids.includes(boxTeam))
+    || ts[0] || null;
+}
+/* A column is a hundred pixels wide, which is a name and not a name and a half. A defence
+   is known by its city's team, everyone else by an initial and a surname; the full name is
+   on hover, and the points underneath are never abbreviated. */
+function shortPlayer(p) {
+  const parts = (p.name || "").split(" ");
+  if (p.pos === "DEF") return parts.at(-1);
+  return parts.length < 2 ? p.name : `${parts[0][0]}. ${parts.slice(1).join(" ")}`;
+}
+/* One team-week's starters lined up against the slots the league actually started, so that
+   row 6 is the tight end in every week whether or not the snapshot kept one. Slots are
+   matched by name in order, which is what makes the two flex rows stay in the order the
+   platform recorded them; anything the config does not list is handed back rather than
+   dropped, so a slot nobody expected shows up as a row instead of vanishing. */
+function alignStarters(rows, slots) {
+  const pool = rows.slice(), out = slots.map(() => null);
+  slots.forEach((sl, i) => {
+    const j = pool.findIndex(r => r[0] === sl);
+    if (j >= 0) out[i] = pool.splice(j, 1)[0];
+  });
+  return {out, extra: pool};
+}
+/* One team's game in one week, with its side of it, or null if it had none. Every team has a
+   score in every week of the archive -- including byes and the week nothing was played -- and
+   a score without a game is the first thing this grid leaves out. */
+function gameOf(w, tid) {
+  let hit = null;
+  w.games.forEach(g => ["a", "b"].forEach(k => {
+    if (g[k].tid === tid) hit = {g, s: g[k]};
+  }));
+  return hit;
+}
+/* Whether a game was worth setting a lineup for. Every regular-season game was. A bracket game
+   with no finishing place attached to it always is: in the winners bracket first place is still
+   reachable, and in the losers bracket or the toilet bowl so is last. Once a game names the
+   places it settles, only three of them are worth anything -- first, last, and third. Which
+   leaves out the games for fifth through tenth: dead rubbers, and the lineups show it. */
+function meaningfulGame(g, nTeams) {
+  const fp = g.stage && g.stage.for_place;
+  if (!g.stage || !fp) return true;
+  return fp.includes(1) || fp.includes(nTeams) || (fp[0] === 3 && fp[1] === 4);
+}
+/* The weeks of a season one team had something at stake in, in order. */
+function liveWeeks(y, tid) {
+  const nTeams = seasonTeams(y).length;
+  return D.box_scores.filter(x => x.season === y)
+    .map(w => Object.assign({w}, gameOf(w, tid)))
+    .filter(c => c.g && meaningfulGame(c.g, nTeams));
+}
+/* What the same slot returned around the league that season: every team's grid built the same
+   way, turned into points per game over that team's own live weeks, then averaged row by row,
+   with the average team's points per game at the foot. Per game and not per season because the
+   teams played 12 to 17 games each once the dead weeks are out, so their totals are not
+   comparable and their rates are.
+   Row by row and not by slot name, because ESPN's snapshots store a paired slot's two players
+   best first -- across 2018-21 every team's first receiver row averages 20 points a week and
+   its second 10, while Sleeper's order is arbitrary and the two run even. So a first receiver
+   row is only comparable with other first receiver rows, and pooling the pair would tell all
+   twelve managers the same thing: your first one was good and your second one was not. */
+function slotAverages(y) {
+  const cfg = D.meta.config[y], teams = seasonTeams(y), sums = new Map();
+  const add = (k, v) => sums.set(k, (sums.get(k) || 0) + v);
+  let team = 0;
+  teams.forEach(t => {
+    const cols = liveWeeks(y, t.tid), n = cols.length || 1, mine = new Map();
+    let pts = 0;
+    cols.forEach(({s}) => {
+      pts += s.pts;
+      const a = alignStarters(s.starters, cfg.slots);
+      a.out.forEach((r, i) => { if (r) mine.set(i, (mine.get(i) || 0) + r[2]); });
+      a.extra.forEach(r => mine.set(r[0], (mine.get(r[0]) || 0) + r[2]));
+    });
+    // Each manager's own rate, then the mean of the twelve: one team-season, one vote. Pooling
+    // every game instead would weight the teams that played deepest into January heaviest.
+    mine.forEach((v, k) => add(k, v / n));
+    team += pts / n;
+  });
+  const nt = teams.length || 1;
+  return {n: nt, slot: k => (sums.get(k) || 0) / nt, team: team / nt};
+}
+/* A difference is read for its sign first, so the sign is always written -- and a difference
+   that rounds to nothing is nothing, not a signed zero. */
+function signedPts(v) {
+  const q = Math.abs(v) < 0.005 ? 0 : v;
+  return (q >= 0 ? "+" : "") + fmt(q);
+}
+/* One team's whole season of starting lineups: a row per starting slot, a column per week.
+   The week cards above answer "how did I lose that week"; this answers the questions that
+   only exist across weeks -- who was in the flex all year, which slot carried the team,
+   which one bled points every Sunday -- by putting one slot's whole season on one line. */
+function starterGridCard(y, tid) {
+  const cfg = D.meta.config[y];
+  const weeks = D.box_scores.filter(x => x.season === y);
+  const team = seasonTeams(y).find(t => t.tid === tid);
+  // Only the weeks this team was playing for something. A bye and a dead consolation game are
+  // weeks a lineup was left to rot, and averaging them in says a manager was worse than he was.
+  const cols = liveWeeks(y, tid);
+  const per = cols.length || 1;
+  const avg = slotAverages(y);
+  const cells = cols.map(c => alignStarters(c.s.starters, cfg.slots));
+  // Never fires on today's archive -- every recorded slot is one the league had -- but a
+  // slot outside the config would otherwise be silently swallowed by the alignment.
+  const extra = [...new Set(cells.flatMap(c => c.extra.map(r => r[0])))].sort();
+  const rows = cfg.slots.concat(extra);
+  const at = (ci, ri) => {
+    const c = cells[ci];
+    if (ri < cfg.slots.length) return c.out[ri] || undefined;
+    return c.extra.find(r => r[0] === extra[ri - cfg.slots.length]);
+  };
+
+  const flags = new Set();
+  cols.forEach(({s}) => {
+    if (s.listed == null) flags.add("nolineup");
+    else if (Math.abs(s.listed - s.pts) > 0.005) flags.add("listed");
+    if (s.listed != null && s.starters.length < cfg.slots.length) flags.add("short");
+  });
+
+  const t = el("table", "sbw");
+  const hr = el("tr");
+  hr.appendChild(el("th", "sl-h", "Slot"));
+  cols.forEach(({w}) => {
+    const h = el("th", "wk" + (w.phase === "po" ? " po" : ""));
+    // The space is a real space and not just the margin: read aloud, "15 PO" is a week and
+    // a round, while "15PO" is neither.
+    h.appendChild(document.createTextNode(String(w.week) + (w.phase === "po" ? " " : "")));
+    if (w.phase === "po") h.appendChild(el("span", "tag", "PO"));
+    hr.appendChild(h);
+  });
+  const ph = el("th", "rt-h", "PPG");
+  ph.title = `Points per game, over the ${cols.length} ${cols.length === 1 ? "week" : "weeks"} `
+    + `of ${y} this team had something at stake: every regular-season week, and every bracket `
+    + `week where its finishing place was unsettled or where first, last or third was on the `
+    + `line. Weeks with no game to play, and consolation games that could only settle fifth `
+    + `through tenth, are not counted and are not columns above. Per game rather than per `
+    + `season because that leaves the teams 12 to 17 games each, which totals cannot compare `
+    + `and rates can.`;
+  hr.appendChild(ph);
+  const vh = el("th", "va-h", "vs avg");
+  vh.title = `This slot's points per game minus what the same row of the grid returned per `
+    + `game around the league in ${y} -- each of the ${avg.n} teams over its own live weeks, `
+    + `then the mean of the ${avg.n} -- so a slot is measured against the same slot around the `
+    + `league rather than against the lineup it sits in. Row by row: the ESPN years store a `
+    + `paired slot's two players best first, so a first receiver row belongs against other `
+    + `first receiver rows. At the foot, the whole lineup against the league's average.`;
+  hr.appendChild(vh);
+  const th = el("thead"); th.appendChild(hr); t.appendChild(th);
+
+  const tb = el("tbody");
+  // Every cell a given player appears in, so hovering one of them can outline all of them.
+  const byPid = new Map();
+  rows.forEach((slot, ri) => {
+    const tr = el("tr");
+    const sl = el("td", "sl");
+    // A slot is tinted by the position it nominally holds, so the two flex rows read as the
+    // one uncommitted spot they are rather than borrowing whoever happened to fill them.
+    sl.style.setProperty("--pc", posColor(slot));
+    sl.appendChild(el("span", null, slot));
+    tr.appendChild(sl);
+    let sum = 0;
+    cols.forEach((_c, ci) => {
+      const td = el("td", "c");
+      const r = at(ci, ri);
+      const p = !r ? null : r[1] == null ? null
+        : (D.box_players[r[1]] || {name: String(r[1]), pos: null});
+      if (r && !p) { td.classList.add("mt"); td.textContent = "— empty —"; }
+      else if (p) {
+        td.classList.add("has");
+        td.style.setProperty("--pc", posColor(p.pos));
+        const pl = el("span", "pl", shortPlayer(p));
+        pl.title = p.name + (p.pos ? ` · ${p.pos}` : "");
+        td.appendChild(pl);
+        td.appendChild(el("span", "pt", fmt(r[2])));
+        sum += r[2];
+        const key = String(r[1]);
+        td.dataset.pid = key;
+        byPid.set(key, (byPid.get(key) || []).concat(td));
+      }
+      tr.appendChild(td);
+    });
+    tr.appendChild(el("td", "rt", fmt(sum / per)));
+    tr.appendChild(el("td", "va",
+      signedPts(sum / per - avg.slot(ri < cfg.slots.length ? ri : slot))));
+    tb.appendChild(tr);
+  });
+
+  // The published total, not the sum of the cells above it -- they are the same number in
+  // every team-week of the archive but one, and that one is marked rather than quietly
+  // restated.
+  const tr = el("tr", "tot");
+  const sl = el("td", "sl");
+  sl.appendChild(el("span", null, "Total"));
+  tr.appendChild(sl);
+  let grand = 0;
+  cols.forEach(({s}) => {
+    const td = el("td");
+    const mark = s.listed != null && Math.abs(s.listed - s.pts) > 0.005 ? " †"
+      : s.listed != null && s.starters.length < cfg.slots.length ? " ‡" : "";
+    td.textContent = fmt(s.pts) + mark;
+    grand += s.pts;
+    tr.appendChild(td);
+  });
+  tr.appendChild(el("td", "rt", fmt(grand / per)));
+  tr.appendChild(el("td", "va", signedPts(grand / per - avg.team)));
+  tb.appendChild(tr);
+  t.appendChild(tb);
+
+  // One gesture, one question: how much of the season was this guy actually? Hovering any
+  // cell outlines every other cell holding the same player, across rows as well as along one.
+  let traced = null;
+  const trace = pid => {
+    if (pid === traced) return;
+    (byPid.get(traced) || []).forEach(td => td.classList.remove("trace"));
+    (byPid.get(pid) || []).forEach(td => td.classList.add("trace"));
+    traced = pid;
+  };
+  t.addEventListener("mouseover", e => {
+    const td = e.target.closest("td.c.has");
+    trace(td && td.dataset.pid || null);
+  });
+  t.addEventListener("mouseleave", () => trace(null));
+
+  const scr = el("div", "scroll");
+  scr.appendChild(t);
+  // The one thing about the grid a reader cannot see by looking at it is the gesture, so the
+  // note is that and nothing else. What else has to be said -- an archive gap in a lineup, a
+  // total that does not match the cells above it -- is marked in place and footnoted below.
+  const c = card(`${y} · ${(team ? team.ids : []).map(i => NAME[i] || i).join(" + ")}`,
+    "Hover over a player to track their lineup spot throughout the season.", scr);
+  const dropped = weeks.length - cols.length;
+  [dropped > 0 ? `${dropped} of ${y}'s ${weeks.length} weeks are not here: a week with no `
+    + `game to play, or a bracket game that could only settle fifth through tenth. Nothing `
+    + `was at stake in them, so they are not columns and they are not in the averages.` : null,
+   flags.has("listed") ? FOOT_LISTED : null, flags.has("short") ? FOOT_SHORT : null,
+   flags.has("nolineup") ? FOOT_NOLINEUP : null]
+    .filter(Boolean).forEach(f => c.appendChild(el("div", "hint", f)));
   return c;
 }
 
@@ -2212,6 +2525,19 @@ VIEWS.seasons = function () {
         () => String(wks.includes(boxWeek) ? boxWeek : wks[0]),
         v => boxWeek = +v,
         v => boxWeekCard(y, +v)));
+
+      /* And the same lineups turned ninety degrees: one team, every week at once. A week
+         card is the right unit for a game and the wrong one for a habit -- that the flex
+         spot was a different receiver every week, or that the tight end row never cleared
+         five, is a fact about the season that no single week contains. */
+      const teams = seasonTeams(y);
+      if (teams.length) {
+        frag.appendChild(segSection(`${y} starters by week`,
+          teams.map(t => [t.ids[0], t.ids.map(i => SHORT[i] || NAME[i] || i).join(" + ")]),
+          () => (seasonTeamOf(y) || {ids: []}).ids[0],
+          v => boxTeam = v,
+          () => starterGridCard(y, (seasonTeamOf(y) || {}).tid)));
+      }
     }
   });
   return frag;
